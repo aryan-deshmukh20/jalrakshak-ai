@@ -32,9 +32,11 @@ function adminEmails(): string[] {
  * verified email is listed in ADMIN_EMAILS.
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
-  await ensureSeeded();
+  // auth() reads the request first, so pages using this are always rendered per request
+  // and the build never connects to the database.
   const { userId } = await auth();
   if (!userId) return null;
+  await ensureSeeded();
 
   let record = await store().get<UserRecord>(COLLECTIONS.users, userId);
   if (!record) {
