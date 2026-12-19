@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, LocateFixed, MapPin, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { compressImage, useApi } from "@/lib/utils/api";
 import { useT } from "@/components/i18n";
 import { Panel, inputCls } from "@/components/dashboard/common";
 import { PhotoPicker } from "@/components/complaints/shared";
-import { CATEGORY_LABELS } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS } from "@/lib/services/constants";
 import { cn } from "@/lib/utils";
 import type { Complaint, SessionUser } from "@/types";
 
@@ -19,14 +19,14 @@ export default function ReportPage() {
   const { data: zones } = useApi<{ id: string; name: string }[]>("/api/public/zones");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
-  const [zoneId, setZoneId] = useState("");
+  const [zoneChoice, setZoneId] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [geo, setGeo] = useState<{ lat: number; lng: number; acc: number } | null>(null);
   const [geoState, setGeoState] = useState<"idle" | "loading" | "denied" | "error">("idle");
   const [busy, setBusy] = useState(false);
+  const zoneId = zoneChoice || me?.user.zoneId || "";
   const [done, setDone] = useState<Complaint | null>(null);
 
-  useEffect(() => { if (me?.user.zoneId && !zoneId) setZoneId(me.user.zoneId); }, [me, zoneId]);
 
   const locate = () => {
     if (!("geolocation" in navigator)) return setGeoState("error");

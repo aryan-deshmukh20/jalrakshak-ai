@@ -6,7 +6,7 @@ import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 /**
  * Minimal document-store abstraction.
  *  - FirestoreStore: used when Firebase Admin credentials are configured.
- *  - LocalStore: JSON-file fallback so the demo runs with zero setup.
+ *  - LocalStore: JSON-file fallback so the app runs locally with zero setup.
  *    (On Vercel without Firebase it writes to /tmp, which is ephemeral.)
  */
 export type HasId = { id: string };
@@ -17,6 +17,8 @@ export interface DataStore {
   kind: "firestore" | "local";
   list<T extends HasId = Doc>(col: string): Promise<T[]>;
   where<T extends HasId = Doc>(col: string, field: string, value: unknown): Promise<T[]>;
+  /** Documents whose string field (e.g. ISO timestamp) is >= value. */
+  since<T extends HasId = Doc>(col: string, field: string, value: string): Promise<T[]>;
   get<T extends HasId = Doc>(col: string, id: string): Promise<T | null>;
   set<T extends HasId = Doc>(col: string, doc: T): Promise<T>;
   update<T extends HasId = Doc>(col: string, id: string, patch: Record<string, unknown>): Promise<T | null>;
@@ -36,6 +38,10 @@ class FirestoreStore implements DataStore {
   }
   async where<T extends HasId = Doc>(col: string, field: string, value: unknown) {
     const snap = await adminDb().collection(col).where(field, "==", value).get();
+    return snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as T);
+  }
+  async since<T extends HasId = Doc>(col: string, field: string, value: string) {
+    const snap = await adminDb().collection(col).where(field, ">=", value).get();
     return snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as T);
   }
   async get<T extends HasId = Doc>(col: string, id: string) {
@@ -88,6 +94,9 @@ class LocalStore implements DataStore {
   }
   async where<T extends HasId = Doc>(col: string, field: string, value: unknown) {
     return (await this.list<T>(col)).filter((d) => (d as Doc)[field] === value);
+  }
+  async since<T extends HasId = Doc>(col: string, field: string, value: string) {
+    return (await this.list<T>(col)).filter((d) => String((d as Doc)[field] ?? "") >= value);
   }
   async get<T extends HasId = Doc>(col: string, id: string) {
     const d = this.col(col)[id];

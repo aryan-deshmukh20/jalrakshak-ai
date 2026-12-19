@@ -3,7 +3,7 @@ import { Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt, useApi } from "@/lib/utils/api";
 import type { Snapshot } from "@/lib/services/repo";
-import { CATEGORY_LABELS } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS } from "@/lib/services/constants";
 import { DemoBanner, ErrorNote, Loading, PageHeader, Panel } from "@/components/dashboard/common";
 import { DailyTrend } from "@/components/charts/charts";
 import type { Complaint } from "@/types";

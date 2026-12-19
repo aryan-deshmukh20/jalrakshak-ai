@@ -1,7 +1,7 @@
 "use client";
 import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip } from "react-leaflet";
 import type { Complaint, LeakAlert, LiveTank, Zone } from "@/types";
-import { BUTIBORI_CENTER, CATEGORY_LABELS, SOURCE_PLANT } from "@/lib/services/demo-data";
+import { BUTIBORI_CENTER, CATEGORY_LABELS, SOURCE_PLANT } from "@/lib/services/constants";
 import { STATUS_HEX } from "@/components/dashboard/common";
 
 export type MapLayers = { zones: boolean; tanks: boolean; pipelines: boolean; leaks: boolean; complaints: boolean };

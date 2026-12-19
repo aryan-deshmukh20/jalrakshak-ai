@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/components/i18n";
+import { FirebaseAnalytics } from "@/components/firebase-analytics";
 
 const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
@@ -22,10 +23,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50/60">
+    <html lang="en" className={`${sans.variable} ${mono.variable} h-full bg-slate-50 antialiased`} style={{ colorScheme: "light" }}>
+      <body className="min-h-full bg-slate-50">
         <I18nProvider>{children}</I18nProvider>
         <Toaster richColors position="top-center" />
+        <FirebaseAnalytics />
       </body>
     </html>
   );

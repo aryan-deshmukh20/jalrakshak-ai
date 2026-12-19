@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, fmt, useApi } from "@/lib/utils/api";
-import { BUTIBORI_CENTER } from "@/lib/services/demo-data";
+import { BUTIBORI_CENTER } from "@/lib/services/constants";
 import { Empty, ErrorNote, Loading, PageHeader, inputCls } from "@/components/dashboard/common";
 import type { Tank, Zone } from "@/types";
 

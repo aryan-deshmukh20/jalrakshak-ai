@@ -8,7 +8,7 @@ import { api, timeAgo, useApi } from "@/lib/utils/api";
 import { useT } from "@/components/i18n";
 import { ComplaintStatusBadge, Empty, ErrorNote, Loading, inputCls } from "@/components/dashboard/common";
 import { LocationLink, Photo, StatusStepper, Timeline } from "@/components/complaints/shared";
-import { CATEGORY_LABELS } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS } from "@/lib/services/constants";
 import { cn } from "@/lib/utils";
 import type { Complaint } from "@/types";
 

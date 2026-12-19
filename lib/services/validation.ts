@@ -19,7 +19,6 @@ export const tankInput = z.object({
   name: z.string().trim().min(2).max(80),
   zoneId: z.string().min(1),
   capacityKL: z.coerce.number().min(10).max(100000),
-  baseLevelPct: z.coerce.number().min(5).max(95).default(60),
   lat: z.coerce.number(),
   lng: z.coerce.number(),
 });
@@ -39,4 +38,32 @@ export const settingsInput = z.object({
   tankWarningPct: z.coerce.number().min(1).max(99),
   tankCriticalPct: z.coerce.number().min(1).max(99),
   perCapitaLpcd: z.coerce.number().min(10).max(500),
+  staleAfterMin: z.coerce.number().int().min(5).max(1440),
+});
+
+const recordedAt = z
+  .string()
+  .datetime({ offset: true })
+  .optional()
+  .refine((v) => !v || new Date(v).getTime() <= Date.now() + 5 * 60000, "recordedAt cannot be in the future");
+
+/** A tank level reading: give levelPct or volumeKL (or both). */
+export const tankReadingInput = z
+  .object({
+    tankId: z.string().min(1),
+    levelPct: z.coerce.number().min(0).max(100).optional(),
+    volumeKL: z.coerce.number().min(0).optional(),
+    inflowKLh: z.coerce.number().min(0).optional(),
+    outflowKLh: z.coerce.number().min(0).optional(),
+    recordedAt,
+  })
+  .refine((r) => r.levelPct !== undefined || r.volumeKL !== undefined, "Provide levelPct or volumeKL");
+
+/** A zone flow-meter reading: water entering the zone vs metered consumption. */
+export const flowReadingInput = z.object({
+  zoneId: z.string().min(1),
+  inflowKLh: z.coerce.number().min(0),
+  consumedKLh: z.coerce.number().min(0),
+  pressureBar: z.coerce.number().min(0).max(20).optional(),
+  recordedAt,
 });

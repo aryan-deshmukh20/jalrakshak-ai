@@ -6,56 +6,26 @@ import { BUTIBORI_CENTER } from "./demo-data";
 const CACHE_MS = 10 * 60 * 1000;
 const g = globalThis as unknown as { __jrWeather?: { at: number; data: WeatherData } };
 
-export function droughtFrom(tempC: number, humidity: number, rainMm: number, avgTankPct = 50) {
+export function droughtFrom(tempC: number, humidity: number, rainMm: number, avgTankPct: number | null = null) {
   // Simple, transparent heuristic indicator (not a forecast model).
   let score = 0;
   score += Math.max(0, Math.min(35, (tempC - 28) * 3.5));
   score += Math.max(0, Math.min(25, (60 - humidity) * 0.6));
   score += rainMm < 1 ? 20 : rainMm < 5 ? 10 : 0;
-  score += Math.max(0, Math.min(20, (55 - avgTankPct) * 0.6));
+  if (avgTankPct != null) score += Math.max(0, Math.min(20, (55 - avgTankPct) * 0.6));
   score = Math.round(Math.max(0, Math.min(100, score)));
   const risk: WeatherData["droughtRisk"] =
     score >= 70 ? "Severe" : score >= 50 ? "High" : score >= 30 ? "Moderate" : "Low";
   return { score, risk };
 }
 
-function simulated(): WeatherData {
-  const d = new Date();
-  const month = d.getMonth(); // 0-11
-  // Approximate central-India seasonal pattern.
-  const seasonal = [27, 30, 35, 39, 42, 37, 31, 30, 31, 31, 29, 27][month];
-  const rainy = month >= 5 && month <= 8;
-  const temp = seasonal - 4 + ((d.getHours() + 6) % 24 > 12 ? 4 : 0);
-  const humidity = rainy ? 78 : month >= 2 && month <= 4 ? 24 : 45;
-  const rain = rainy ? 6.5 : 0;
-  const { score, risk } = droughtFrom(temp, humidity, rain);
-  const days = ["Today", "Tomorrow", "Day 3", "Day 4", "Day 5"];
-  return {
-    source: "simulated",
-    location: "Butibori (approx.)",
-    temperatureC: temp,
-    feelsLikeC: temp + 2,
-    humidityPct: humidity,
-    rainfallMm: rain,
-    windKmh: 11,
-    condition: rainy ? "Light rain" : temp > 36 ? "Hot and sunny" : "Clear sky",
-    droughtRisk: risk,
-    droughtScore: score,
-    forecast: days.map((day, i) => ({
-      day,
-      tempMaxC: seasonal + (i % 2),
-      tempMinC: seasonal - 10 + (i % 3),
-      rainMm: rainy ? [4, 8, 2, 0, 5][i] : 0,
-      condition: rainy ? "Rain showers" : "Sunny",
-    })),
-    fetchedAt: new Date().toISOString(),
-  };
-}
+export type WeatherResult = ({ available: true } & WeatherData) | { available: false; reason: string };
 
-export async function getWeather(avgTankPct?: number): Promise<WeatherData & { fallbackReason?: string }> {
-  if (g.__jrWeather && Date.now() - g.__jrWeather.at < CACHE_MS) return withTank(g.__jrWeather.data, avgTankPct);
+/** Live weather from OpenWeather. No simulated fallback: returns available:false instead. */
+export async function getWeather(avgTankPct?: number | null): Promise<WeatherResult> {
+  if (g.__jrWeather && Date.now() - g.__jrWeather.at < CACHE_MS) return { available: true, ...withTank(g.__jrWeather.data, avgTankPct) };
   const key = process.env.OPENWEATHER_API_KEY;
-  if (!key) return { ...withTank(simulated(), avgTankPct), fallbackReason: "OPENWEATHER_API_KEY not configured" };
+  if (!key) return { available: false, reason: "OPENWEATHER_API_KEY is not configured" };
   try {
     const { lat, lng } = BUTIBORI_CENTER;
     const [cur, fc] = await Promise.all([
@@ -96,14 +66,14 @@ export async function getWeather(avgTankPct?: number): Promise<WeatherData & { f
     };
     g.__jrWeather = { at: Date.now(), data };
     store().set(COLLECTIONS.weatherData, { ...data, id: `w-${Math.floor(Date.now() / 3600000)}` }).catch(() => {});
-    return withTank(data, avgTankPct);
+    return { available: true, ...withTank(data, avgTankPct) };
   } catch (e) {
-    return { ...withTank(simulated(), avgTankPct), fallbackReason: e instanceof Error ? e.message : "Weather API failed" };
+    return { available: false, reason: e instanceof Error ? e.message : "Weather API failed" };
   }
 }
 
-function withTank(d: WeatherData, avgTankPct?: number): WeatherData {
-  if (avgTankPct === undefined) return d;
+function withTank(d: WeatherData, avgTankPct?: number | null): WeatherData {
+  if (avgTankPct == null) return d;
   const { score, risk } = droughtFrom(d.temperatureC, d.humidityPct, d.rainfallMm, avgTankPct);
   return { ...d, droughtScore: score, droughtRisk: risk };
 }

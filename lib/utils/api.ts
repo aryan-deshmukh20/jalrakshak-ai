@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
@@ -18,13 +18,10 @@ export function useApi<T>(url: string | null, refreshMs?: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const urlRef = useRef(url);
-  urlRef.current = url;
-
   const reload = useCallback(async () => {
-    if (!urlRef.current) return;
+    if (!url) return;
     try {
-      const d = await api<T>(urlRef.current, { cache: "no-store" });
+      const d = await api<T>(url, { cache: "no-store" });
       setData(d);
       setError(null);
     } catch (e) {
@@ -32,11 +29,11 @@ export function useApi<T>(url: string | null, refreshMs?: number) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [url]);
 
   useEffect(() => {
     if (!url) return;
-    setLoading(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount / url change
     reload();
     if (!refreshMs) return;
     const t = setInterval(() => {

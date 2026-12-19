@@ -1,6 +1,6 @@
 export type Role = "admin" | "officer" | "citizen";
 
-export type Status = "normal" | "warning" | "critical";
+export type Status = "normal" | "warning" | "critical" | "unknown";
 
 export interface Zone {
   id: string;
@@ -25,32 +25,47 @@ export interface Tank {
   name: string;
   zoneId: string;
   capacityKL: number;
-  baseLevelPct: number; // simulation baseline
   lat: number;
   lng: number;
   createdAt: string;
 }
 
+/** Tank with its latest real sensor/manual reading (null fields = no reading yet). */
 export interface LiveTank extends Tank {
   zoneName: string;
-  currentKL: number;
-  levelPct: number;
+  currentKL: number | null;
+  levelPct: number | null;
   status: Status;
-  inflowKLh: number;
-  outflowKLh: number;
-  lastUpdated: string;
+  inflowKLh: number | null;
+  outflowKLh: number | null;
+  lastUpdated: string | null;
+  stale: boolean;
 }
+
+export type SensorReading =
+  | {
+      id: string; kind: "tank"; tankId: string; zoneId: string;
+      levelPct: number; volumeKL: number; inflowKLh?: number | null; outflowKLh?: number | null;
+      source: "device" | "manual"; recordedBy: string; recordedAt: string;
+    }
+  | {
+      id: string; kind: "zoneFlow"; zoneId: string;
+      inflowKLh: number; consumedKLh: number; pressureBar?: number | null;
+      source: "device" | "manual"; recordedBy: string; recordedAt: string;
+    };
 
 export interface ZoneFlow {
   zoneId: string;
   zoneName: string;
-  inflowKLh: number; // water entering distribution section
-  expectedKLh: number; // expected consumption
-  consumedKLh: number; // metered consumption
-  deviationPct: number;
-  pressureBar: number;
-  suppliedTodayKL: number;
-  demandTodayKL: number;
+  inflowKLh: number | null; // water entering distribution section (latest reading)
+  expectedKLh: number; // average expected consumption = daily demand / 24
+  consumedKLh: number | null; // metered consumption (latest reading)
+  deviationPct: number | null;
+  pressureBar: number | null;
+  suppliedTodayKL: number; // integrated from today's readings
+  demandTodayKL: number; // daily demand x fraction of day elapsed
+  lastUpdated: string | null;
+  stale: boolean;
 }
 
 export interface LeakAlert {
@@ -193,7 +208,7 @@ export interface AIReport {
 }
 
 export interface WeatherData {
-  source: "openweather" | "simulated";
+  source: "openweather";
   location: string;
   temperatureC: number;
   feelsLikeC: number;
@@ -214,6 +229,7 @@ export interface AppSettings {
   tankWarningPct: number;
   tankCriticalPct: number;
   perCapitaLpcd: number; // litres per capita per day benchmark
+  staleAfterMin: number; // readings older than this are flagged stale
   updatedAt: string;
 }
 

@@ -1,6 +1,6 @@
 import { HttpError, handle, requireApiRole } from "@/lib/auth/session";
 import { COLLECTIONS, store } from "@/lib/db/store";
-import { CATEGORY_LABELS, CATEGORY_PRIORITY } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS, CATEGORY_PRIORITY } from "@/lib/services/constants";
 import { repo } from "@/lib/services/repo";
 import { saveImage } from "@/lib/services/uploads";
 import type { Complaint, ComplaintCategory } from "@/types";

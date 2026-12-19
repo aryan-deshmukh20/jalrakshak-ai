@@ -16,9 +16,9 @@ export default function CitizenHome() {
   const { data: zones } = useApi<{ id: string; name: string }[]>("/api/public/zones");
   const [zoneOverride, setZoneOverride] = useState("");
   const zoneId = zoneOverride || me?.user.zoneId || "";
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const [today] = useState(() => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10));
   const mine = (schedules ?? []).filter((s) => s.zoneId === zoneId && s.date >= today).slice(0, 5);
-  const tip = dailyTip();
+  const [tip] = useState(dailyTip);
 
   return (
     <div className="space-y-4">

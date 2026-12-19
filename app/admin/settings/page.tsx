@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,10 @@ import type { AppSettings } from "@/types";
 
 export default function SettingsPage() {
   const { data, error, reload } = useApi<{ settings: AppSettings; integrations: Record<string, string> }>("/api/settings");
-  const [form, setForm] = useState<AppSettings | null>(null);
+  const [draft, setForm] = useState<AppSettings | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (data) setForm(data.settings); }, [data]);
   if (error) return <ErrorNote message={error} />;
+  const form = draft ?? data?.settings;
   if (!data || !form) return <Loading />;
 
   const field = (k: keyof AppSettings, label: string, hint: string) => (

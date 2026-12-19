@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Photos are uploaded by the server (Admin SDK) after role checks and served through
+// tokenised download URLs. Direct client uploads/listing are denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

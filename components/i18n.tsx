@@ -57,6 +57,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   useEffect(() => {
     const saved = localStorage.getItem("jr-lang") as Lang | null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read persisted preference after hydration
     if (saved && saved in dict) setLangState(saved);
   }, []);
   const setLang = (l: Lang) => {

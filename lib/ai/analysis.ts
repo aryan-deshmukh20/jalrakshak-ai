@@ -5,7 +5,7 @@ import { getProvider, withTimeout } from "./ai-provider";
 
 export interface ZoneContext {
   zone: Pick<Zone, "id" | "name" | "type" | "population" | "dailyDemandKL" | "supplyTimings">;
-  tanks: Pick<LiveTank, "name" | "capacityKL" | "currentKL" | "levelPct" | "status" | "outflowKLh">[];
+  tanks: Pick<LiveTank, "name" | "capacityKL" | "currentKL" | "levelPct" | "status" | "outflowKLh" | "lastUpdated" | "stale">[];
   flow: ZoneFlow;
   alerts: LeakAlert[];
 }
@@ -14,7 +14,7 @@ export interface AnalysisInput {
   type: AnalysisType;
   scope: "zone" | "city";
   zones: ZoneContext[];
-  weather: Pick<WeatherData, "temperatureC" | "humidityPct" | "rainfallMm" | "condition" | "droughtRisk" | "droughtScore" | "source">;
+  weather: Pick<WeatherData, "temperatureC" | "humidityPct" | "rainfallMm" | "condition" | "droughtRisk" | "droughtScore" | "source"> | null;
   perCapitaLpcd: number;
   istTime: string;
 }
@@ -42,7 +42,7 @@ const TYPE_GOAL: Record<AnalysisType, string> = {
 };
 
 const SYSTEM = `You are a municipal water-management analyst assisting Butibori Nagar Parishad engineers.
-All sensor data you receive is SIMULATED demo data. Be concise, practical and cautious.
+Data comes from municipal sensor/manual readings; null means no reading is available – never invent values for missing data and say when data is insufficient. Be concise, practical and cautious.
 Never claim an anomaly is a confirmed leak. Your output is advisory: an administrator must approve any change.
 Respond ONLY with JSON of this shape:
 {"riskLevel":"Low|Moderate|High|Critical","zone":"<zone name or 'All zones'>","situation":"<1 sentence>","analysis":"<2-4 sentences with numbers>","potentialShortageKL":<number, 0 if none>,"recommendations":["<3-6 short actionable items>"],"proposedSchedule":{"startTime":"HH:mm","endTime":"HH:mm","quantityKL":<number>,"reason":"..."} or null}
@@ -90,13 +90,15 @@ export function ruleBased(input: AnalysisInput): AIRecommendationResult {
   let shortage = 0;
 
   for (const zc of zones) {
-    const storage = zc.tanks.reduce((s, t) => s + t.currentKL, 0);
-    const outflow = zc.tanks.reduce((s, t) => s + t.outflowKLh, 0) || zc.flow.expectedKLh;
+    const measured = zc.tanks.filter((t) => t.levelPct != null && t.currentKL != null);
+    const storage = measured.reduce((s, t) => s + (t.currentKL ?? 0), 0);
+    const outflow = measured.reduce((s, t) => s + (t.outflowKLh ?? 0), 0) || zc.flow.consumedKLh || zc.flow.expectedKLh;
     const hoursLeft = outflow > 0 ? storage / outflow : 99;
+    const hasFlow = zc.flow.inflowKLh != null;
     const benchmarkKL = (zc.zone.population * input.perCapitaLpcd) / 1000;
     const supplyRatio = zc.flow.demandTodayKL ? zc.flow.suppliedTodayKL / zc.flow.demandTodayKL : 1;
-    const avgLevel = zc.tanks.length ? zc.tanks.reduce((s, t) => s + t.levelPct, 0) / zc.tanks.length : 50;
-    const gap = Math.max(0, Math.round(zc.flow.demandTodayKL - zc.flow.suppliedTodayKL));
+    const avgLevel = measured.length ? measured.reduce((s, t) => s + (t.levelPct ?? 0), 0) / measured.length : 50;
+    const gap = hasFlow ? Math.max(0, Math.round(zc.flow.demandTodayKL - zc.flow.suppliedTodayKL)) : 0;
     shortage += gap;
 
     if (type === "demand") {
@@ -104,12 +106,21 @@ export function ruleBased(input: AnalysisInput): AIRecommendationResult {
       lines.push(`${zc.zone.name}: configured demand ${zc.zone.dailyDemandKL} KL/day (${Math.round(lpcd)} lpcd vs ${input.perCapitaLpcd} lpcd benchmark ≈ ${Math.round(benchmarkKL)} KL/day).`);
       if (lpcd > input.perCapitaLpcd * 1.6 && !/industrial/i.test(zc.zone.type)) { risk = maxRisk(risk, "Moderate"); recs.add(`Audit high per-capita demand in ${zc.zone.name}; check for bulk/unmetered users.`); }
     }
-    if (type === "shortage" || type === "distribution") {
+    if ((type === "shortage" || type === "distribution") && !hasFlow) {
+      lines.push(`${zc.zone.name}: no flow-meter readings yet – supply vs demand cannot be assessed.`);
+      recs.add(`Record zone inflow/consumption readings for ${zc.zone.name} (Monitoring → Record reading or the sensor API).`);
+    } else if (type === "shortage" || type === "distribution") {
       lines.push(`${zc.zone.name}: supplied ${zc.flow.suppliedTodayKL} KL of ${zc.flow.demandTodayKL} KL estimated so far today (${Math.round(supplyRatio * 100)}%).`);
       if (supplyRatio < 0.8) { risk = maxRisk(risk, "High"); recs.add(`Prioritise minimum household supply (≥ 40 lpcd) in ${zc.zone.name}.`); }
       else if (supplyRatio < 0.92) { risk = maxRisk(risk, "Moderate"); recs.add(`Review the supply schedule for ${zc.zone.name} to close the supply gap.`); }
     }
-    if (type === "depletion" || type === "shortage") {
+    if ((type === "depletion" || type === "shortage") && zc.tanks.length === 0) {
+      lines.push(`${zc.zone.name}: no overhead tank assigned – storage cannot be assessed.`);
+      recs.add(`Assign an overhead tank to ${zc.zone.name} in Zone Management.`);
+    } else if ((type === "depletion" || type === "shortage") && measured.length === 0) {
+      lines.push(`${zc.zone.name}: no tank level readings yet – storage cannot be assessed.`);
+      recs.add(`Record tank level readings for ${zc.zone.name}.`);
+    } else if (type === "depletion" || type === "shortage") {
       lines.push(`${zc.zone.name}: storage ${Math.round(storage)} KL (${Math.round(avgLevel)}% avg) ≈ ${hoursLeft.toFixed(1)} h at current outflow.`);
       if (hoursLeft < 3 || avgLevel < 20) { risk = maxRisk(risk, "Critical"); recs.add(`Refill tanks in ${zc.zone.name} before the next peak; consider tanker backup.`); }
       else if (hoursLeft < 6 || avgLevel < 40) { risk = maxRisk(risk, "High"); recs.add(`Increase pumping to ${zc.zone.name} tanks during off-peak hours.`); }
@@ -122,11 +133,14 @@ export function ruleBased(input: AnalysisInput): AIRecommendationResult {
         recs.add(`Verify bulk-meter calibration in ${a.zoneName} before confirming a leak.`);
       }
     }
-    if (zc.flow.pressureBar < 1.2) recs.add(`Low pressure (${zc.flow.pressureBar} bar) in ${zc.zone.name}: check valve settings and tail-end connections.`);
+    if (zc.flow.pressureBar != null && zc.flow.pressureBar < 1.2) recs.add(`Low pressure (${zc.flow.pressureBar} bar) in ${zc.zone.name}: check valve settings and tail-end connections.`);
   }
 
   if (type === "leakage" && lines.length === 0) lines.push("No section currently shows inflow above the configured abnormal-flow threshold.");
-  if (type === "drought" || type === "distribution" || type === "shortage") {
+  if (!weather && (type === "drought" || type === "distribution" || type === "shortage")) {
+    lines.push("Live weather is not available (OPENWEATHER_API_KEY not configured), so weather stress is not included.");
+  }
+  if (weather && (type === "drought" || type === "distribution" || type === "shortage")) {
     lines.push(`Weather (${weather.source}): ${weather.temperatureC}°C, ${weather.humidityPct}% humidity, ${weather.rainfallMm} mm rain – drought indicator ${weather.droughtRisk} (${weather.droughtScore}/100).`);
     if (weather.droughtRisk === "Severe" || weather.droughtRisk === "High") {
       risk = maxRisk(risk, "High");
@@ -139,7 +153,7 @@ export function ruleBased(input: AnalysisInput): AIRecommendationResult {
     recs.add("Prepare a contingency plan for tanker supply to peripheral zones.");
   }
   if (type === "distribution") {
-    const worst = [...zones].sort((a, b) => a.flow.suppliedTodayKL / Math.max(1, a.flow.demandTodayKL) - b.flow.suppliedTodayKL / Math.max(1, b.flow.demandTodayKL))[0];
+    const worst = zones.filter((z) => z.flow.inflowKLh != null).sort((a, b) => a.flow.suppliedTodayKL / Math.max(1, a.flow.demandTodayKL) - b.flow.suppliedTodayKL / Math.max(1, b.flow.demandTodayKL))[0];
     if (worst) recs.add(`Shift surplus from zones above 95% supply to ${worst.zone.name} during the next cycle (admin approval required).`);
   }
   if (recs.size === 0) recs.add("Situation within normal range – continue routine monitoring.");

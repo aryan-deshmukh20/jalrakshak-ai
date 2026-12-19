@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, timeAgo, useApi } from "@/lib/utils/api";
-import { CATEGORY_LABELS } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS } from "@/lib/services/constants";
 import { ComplaintStatusBadge, Empty, ErrorNote, Loading, PageHeader, PriorityBadge, inputCls } from "@/components/dashboard/common";
 import { LocationLink, Photo, Timeline } from "@/components/complaints/shared";
 import { cn } from "@/lib/utils";
@@ -131,8 +131,8 @@ function ComplaintDetail({ c, officers, onUpdated }: { c: Complaint; officers: (
       setBusy(null);
     }
   };
-  const B = ({ action, children, variant, extra, icon: Icon }: { action: string; children: React.ReactNode; variant?: "outline" | "destructive"; extra?: Record<string, unknown>; icon: React.ElementType }) => (
-    <Button variant={variant} onClick={() => act(action, extra)} disabled={!!busy}>{busy === action ? <Loader2 className="animate-spin" /> : <Icon />} {children}</Button>
+  const btn = (action: string, label: string, Icon: React.ElementType, variant?: "outline" | "destructive", extra?: Record<string, unknown>) => (
+    <Button variant={variant} onClick={() => act(action, extra)} disabled={!!busy}>{busy === action ? <Loader2 className="animate-spin" /> : <Icon />} {label}</Button>
   );
 
   return (
@@ -157,16 +157,16 @@ function ComplaintDetail({ c, officers, onUpdated }: { c: Complaint; officers: (
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin actions</div>
               <textarea className={cn(inputCls, "h-16 py-2")} placeholder="Note (optional; required context for rejection)" value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="flex flex-wrap gap-2">
-                {c.status === "Submitted" && <B action="review" variant="outline" icon={Eye}>Mark under review</B>}
-                {["Submitted", "Under Review"].includes(c.status) && <B action="approve" icon={CheckCircle2}>Approve</B>}
-                {["Submitted", "Under Review", "Approved"].includes(c.status) && <B action="reject" variant="destructive" icon={XCircle}>Reject</B>}
+                {c.status === "Submitted" && btn("review", "Mark under review", Eye, "outline")}
+                {["Submitted", "Under Review"].includes(c.status) && btn("approve", "Approve", CheckCircle2)}
+                {["Submitted", "Under Review", "Approved"].includes(c.status) && btn("reject", "Reject", XCircle, "destructive")}
               </div>
               {["Approved", "Assigned"].includes(c.status) && (
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <select className={inputCls} value={officerId} onChange={(e) => setOfficerId(e.target.value)}>
                     {zoneOfficers.map((o) => <option key={o.id} value={o.id}>{o.name}{o.zoneIds.includes(c.zoneId) ? " ★ zone" : ""} · {o.openTasks} open</option>)}
                   </select>
-                  <B action="assign" extra={{ officerId }} icon={UserCheck}>{c.status === "Assigned" ? "Reassign" : "Assign"}</B>
+                  {btn("assign", c.status === "Assigned" ? "Reassign" : "Assign", UserCheck, undefined, { officerId })}
                 </div>
               )}
               <label className="flex items-center gap-2 text-xs">Priority

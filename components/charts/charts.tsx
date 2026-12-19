@@ -38,9 +38,9 @@ export function ConsumptionTrend({ data, height = 260 }: { data: { label: string
         <YAxis {...axisProps} width={52} />
         <Tooltip {...tooltipStyle} formatter={(v) => `${v} KL/h`} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Area type="monotone" dataKey="supplied" name="Inflow (supplied)" stroke={C.blue} fill="url(#gSup)" strokeWidth={2} />
-        <Line type="monotone" dataKey="consumed" name="Metered consumption" stroke={C.cyan} strokeWidth={2} dot={false} />
-        <Line type="monotone" dataKey="demand" name="Expected demand" stroke={C.slate} strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+        <Area isAnimationActive={false} type="monotone" dataKey="supplied" name="Inflow (supplied)" stroke={C.blue} fill="url(#gSup)" strokeWidth={2} />
+        <Line isAnimationActive={false} type="monotone" dataKey="consumed" name="Metered consumption" stroke={C.cyan} strokeWidth={2} dot={false} />
+        <Line isAnimationActive={false} type="monotone" dataKey="demand" name="Expected demand" stroke={C.slate} strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -55,8 +55,8 @@ export function ZoneDemandBars({ data, height = 260 }: { data: { name: string; d
         <YAxis {...axisProps} width={52} />
         <Tooltip {...tooltipStyle} formatter={(v) => `${Number(v).toLocaleString("en-IN")} KL`} cursor={{ fill: "#f1f5f9" }} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="demand" name="Demand today (est.)" fill={C.slate} radius={[4, 4, 0, 0]} maxBarSize={28} />
-        <Bar dataKey="supplied" name="Supplied today" fill={C.blue} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        <Bar isAnimationActive={false} dataKey="demand" name="Demand today (est.)" fill={C.slate} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        <Bar isAnimationActive={false} dataKey="supplied" name="Supplied today" fill={C.blue} radius={[4, 4, 0, 0]} maxBarSize={28} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -74,7 +74,7 @@ export function TankLevelLines({ data, tanks, warn, crit, height = 260 }: { data
         <ReferenceLine y={warn} stroke={C.amber} strokeDasharray="3 3" />
         <ReferenceLine y={crit} stroke={C.red} strokeDasharray="3 3" />
         {tanks.map((t, i) => (
-          <Line key={t.id} type="monotone" dataKey={t.id} name={t.name.split(" ")[0]} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} key={t.id} type="monotone" dataKey={t.id} name={t.name.split(" ")[0]} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={false} />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -90,8 +90,8 @@ export function DistributionComparison({ data, height = 260 }: { data: { name: s
         <YAxis type="category" dataKey="name" {...axisProps} width={40} />
         <Tooltip {...tooltipStyle} formatter={(v) => `${v} KL/h`} cursor={{ fill: "#f1f5f9" }} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="inflow" name="Inflow" fill={C.blue} radius={[0, 4, 4, 0]} maxBarSize={14} />
-        <Bar dataKey="consumed" name="Consumed" fill={C.cyan} radius={[0, 4, 4, 0]} maxBarSize={14} />
+        <Bar isAnimationActive={false} dataKey="inflow" name="Inflow" fill={C.blue} radius={[0, 4, 4, 0]} maxBarSize={14} />
+        <Bar isAnimationActive={false} dataKey="consumed" name="Consumed" fill={C.cyan} radius={[0, 4, 4, 0]} maxBarSize={14} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -108,14 +108,14 @@ export function ComplaintDonut({ data, height = 240 }: { data: { name: string; v
     <div className="relative">
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none">
+          <Pie isAnimationActive={false} data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none">
             {data.map((d) => <Cell key={d.name} fill={STATUS_COLORS[d.name] ?? C.slate} />)}
           </Pie>
           <Tooltip {...tooltipStyle} />
-          <Legend iconType="circle" layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 12 }} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
         </PieChart>
       </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[calc(100%-120px)] flex-col items-center justify-center">
+      <div className="pointer-events-none absolute inset-x-0 top-0 bottom-12 flex flex-col items-center justify-center">
         <span className="tabular text-2xl font-semibold">{total}</span>
         <span className="text-[11px] text-muted-foreground">complaints</span>
       </div>
@@ -132,9 +132,9 @@ export function DailyTrend({ data, height = 240 }: { data: { day: string; suppli
         <YAxis {...axisProps} width={56} />
         <Tooltip {...tooltipStyle} formatter={(v) => `${Number(v).toLocaleString("en-IN")} KL`} cursor={{ fill: "#f1f5f9" }} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="demand" name="Demand" fill={C.slate} radius={[4, 4, 0, 0]} maxBarSize={22} />
-        <Bar dataKey="supplied" name="Supplied" fill={C.blue} radius={[4, 4, 0, 0]} maxBarSize={22} />
-        <Bar dataKey="consumed" name="Consumed" fill={C.cyan} radius={[4, 4, 0, 0]} maxBarSize={22} />
+        <Bar isAnimationActive={false} dataKey="demand" name="Demand" fill={C.slate} radius={[4, 4, 0, 0]} maxBarSize={22} />
+        <Bar isAnimationActive={false} dataKey="supplied" name="Supplied" fill={C.blue} radius={[4, 4, 0, 0]} maxBarSize={22} />
+        <Bar isAnimationActive={false} dataKey="consumed" name="Consumed" fill={C.cyan} radius={[4, 4, 0, 0]} maxBarSize={22} />
       </BarChart>
     </ResponsiveContainer>
   );

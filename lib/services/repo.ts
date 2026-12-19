@@ -1,10 +1,10 @@
 import "server-only";
 import { COLLECTIONS, store } from "@/lib/db/store";
 import type {
-  AppSettings, Complaint, Notification, Officer, SupplySchedule, Tank, Zone,
+  AppSettings, Complaint, Notification, Officer, SensorReading, SupplySchedule, Tank, Zone,
 } from "@/types";
-import { defaultSettings } from "./demo-data";
-import { detectLeaks, history, dailyTrend, liveTank, zoneFlow, TICK_MS } from "./simulation";
+import { defaultSettings } from "./constants";
+import { dailyTrend, detectLeaks, history, liveTanks, splitReadings, zoneFlows } from "./monitoring";
 
 type D<T> = T & Record<string, unknown>;
 
@@ -12,9 +12,12 @@ export const repo = {
   zones: async () => (await store().list<D<Zone>>(COLLECTIONS.zones)).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
   zone: (id: string) => store().get<D<Zone>>(COLLECTIONS.zones, id),
   tanks: async () => (await store().list<D<Tank>>(COLLECTIONS.tanks)).sort((a, b) => a.name.localeCompare(b.name)),
+  tank: (id: string) => store().get<D<Tank>>(COLLECTIONS.tanks, id),
   officers: () => store().list<D<Officer>>(COLLECTIONS.officers),
-  settings: async (): Promise<AppSettings> =>
-    (await store().get<D<AppSettings>>(COLLECTIONS.settings, "app")) ?? defaultSettings(),
+  settings: async (): Promise<AppSettings> => ({
+    ...defaultSettings(),
+    ...((await store().get<D<AppSettings>>(COLLECTIONS.settings, "app")) ?? {}),
+  }),
   complaints: async () =>
     (await store().list<D<Complaint>>(COLLECTIONS.complaints)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   complaint: (id: string) => store().get<D<Complaint>>(COLLECTIONS.complaints, id),
@@ -24,6 +27,7 @@ export const repo = {
     ),
   notifications: async () =>
     (await store().list<D<Notification>>(COLLECTIONS.notifications)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  readingsSince: (iso: string) => store().since<D<SensorReading>>(COLLECTIONS.sensorReadings, "recordedAt", iso),
   notify: (n: Omit<Notification, "id" | "createdAt">) =>
     store().set(COLLECTIONS.notifications, {
       ...n,
@@ -32,57 +36,42 @@ export const repo = {
     } as D<Notification>),
 };
 
-/** Full live monitoring snapshot computed by the simulation service. */
+/** Monitoring snapshot computed from stored real readings (last 7 days). */
 export async function monitoringSnapshot() {
-  const [zones, tanks, settings] = await Promise.all([repo.zones(), repo.tanks(), repo.settings()]);
   const t = Date.now();
-  const live = tanks.map((tk) => liveTank(tk, zones, settings, t));
-  const flows = zones.map((z) => zoneFlow(z, t));
-  const alerts = detectLeaks(zones, tanks, settings, t);
-  await recordSensorReadings(live, t);
+  const [zones, tanks, settings, readings] = await Promise.all([
+    repo.zones(),
+    repo.tanks(),
+    repo.settings(),
+    repo.readingsSince(new Date(t - 8 * 86400000).toISOString()),
+  ]);
+  const { tanks: tankR, flows: flowR } = splitReadings(readings);
+  const live = liveTanks(tanks, zones, tankR, settings, t);
+  const flows = zoneFlows(zones, flowR, settings, t);
+  const alerts = detectLeaks(zones, tanks, flows, flowR, settings);
+  const withLevel = live.filter((x) => x.levelPct != null);
+  const fresh = flows.filter((f) => f.inflowKLh != null && !f.stale);
   return {
-    demoMode: true,
     generatedAt: new Date(t).toISOString(),
-    tickMs: TICK_MS,
+    refreshMs: 30000,
+    hasReadings: readings.length > 0,
+    lastReadingAt: readings.length ? readings.reduce((m, r) => (r.recordedAt > m ? r.recordedAt : m), "") : null,
     settings,
     zones,
     tanks: live,
     flows,
     alerts,
-    history: history(zones, tanks, 24, t),
-    daily: dailyTrend(zones, 7, t),
+    history: history(zones, tanks, tankR, flowR, 24, t),
+    daily: dailyTrend(zones, flowR, 7, t),
     totals: {
       zones: zones.length,
       suppliedTodayKL: flows.reduce((s, f) => s + f.suppliedTodayKL, 0),
       demandTodayKL: flows.reduce((s, f) => s + f.demandTodayKL, 0),
       dailyDemandKL: zones.reduce((s, z) => s + z.dailyDemandKL, 0),
-      avgTankPct: live.length ? Math.round((live.reduce((s, x) => s + x.levelPct, 0) / live.length) * 10) / 10 : 0,
-      currentInflowKLh: Math.round(flows.reduce((s, f) => s + f.inflowKLh, 0)),
+      avgTankPct: withLevel.length ? Math.round((withLevel.reduce((s, x) => s + x.levelPct!, 0) / withLevel.length) * 10) / 10 : null,
+      currentInflowKLh: fresh.length ? Math.round(fresh.reduce((s, f) => s + f.inflowKLh!, 0)) : null,
     },
   };
-}
-
-/** Persist one simulated reading per tank per 10-minute bucket (overwrites within bucket). */
-async function recordSensorReadings(live: ReturnType<typeof liveTank>[], t: number) {
-  const bucket = Math.floor(t / 600000);
-  const g = globalThis as unknown as { __jrLastBucket?: number };
-  if (g.__jrLastBucket === bucket) return;
-  g.__jrLastBucket = bucket;
-  await Promise.all(
-    live.map((tk) =>
-      store().set(COLLECTIONS.sensorReadings, {
-        id: `${tk.id}-${bucket}`,
-        tankId: tk.id,
-        zoneId: tk.zoneId,
-        levelPct: tk.levelPct,
-        volumeKL: tk.currentKL,
-        inflowKLh: tk.inflowKLh,
-        outflowKLh: tk.outflowKLh,
-        simulated: true,
-        recordedAt: new Date(t).toISOString(),
-      }),
-    ),
-  ).catch((e) => console.warn("sensor reading persist failed", e));
 }
 
 export type Snapshot = Awaited<ReturnType<typeof monitoringSnapshot>>;

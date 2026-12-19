@@ -7,7 +7,7 @@ import { compressImage, timeAgo, useApi } from "@/lib/utils/api";
 import { useT } from "@/components/i18n";
 import { ComplaintStatusBadge, Empty, ErrorNote, Loading, PriorityBadge, inputCls } from "@/components/dashboard/common";
 import { LocationLink, Photo, PhotoPicker, Timeline } from "@/components/complaints/shared";
-import { CATEGORY_LABELS } from "@/lib/services/demo-data";
+import { CATEGORY_LABELS } from "@/lib/services/constants";
 import { cn } from "@/lib/utils";
 import type { Complaint } from "@/types";
 
@@ -106,7 +106,7 @@ function TaskCard({ c, onUpdated }: { c: Complaint; onUpdated: (c: Complaint) =>
         <div className="mt-4 space-y-3 rounded-lg border bg-slate-50/60 p-3">
           <PhotoPicker file={photo} onChange={setPhoto} cameraLabel={t("takePhoto")} galleryLabel={t("gallery")} />
           <textarea className={cn(inputCls, "h-16 py-2")} placeholder="Resolution note (what was done)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button variant="outline" className="h-11" disabled={!!busy || !photo} onClick={() => act("photo")}>{spin("photo") || <Upload />} {t("uploadPhoto")}</Button>
             <Button className="h-11 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy || (!photo && !c.resolutionPhotoUrl && !c.isSample)} onClick={() => act("resolve")}>{spin("resolve") || <CheckCircle2 />} {t("markResolved")}</Button>
           </div>
