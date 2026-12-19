@@ -84,3 +84,5 @@ async function recordSensorReadings(live: ReturnType<typeof liveTank>[], t: numb
     ),
   ).catch((e) => console.warn("sensor reading persist failed", e));
 }
+
+export type Snapshot = Awaited<ReturnType<typeof monitoringSnapshot>>;

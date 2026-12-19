@@ -1,69 +1,64 @@
-import Image from "next/image";
+import Link from "next/link";
+import { BrainCircuit, Camera, Droplets, Gauge, Map, ShieldCheck } from "lucide-react";
+import { getSessionUser, homeFor } from "@/lib/auth/session";
 
-export default function Home() {
+const FEATURES = [
+  { icon: Gauge, title: "Live tank & flow monitoring", body: "Overhead tank levels, zone inflow and consumption with colour-coded status (simulated sensors)." },
+  { icon: BrainCircuit, title: "AI water intelligence", body: "Shortage, depletion and abnormal-flow analysis with Gemini, plus a rule-based fallback. Admin approves every change." },
+  { icon: Camera, title: "Photo complaints from phones", body: "Citizens snap a photo, attach GPS and track their complaint from submission to resolution." },
+  { icon: Map, title: "GIS view", body: "Zones, tanks, pipelines, suspected leaks and complaints on an OpenStreetMap base (illustrative)." },
+];
+
+export default async function Landing() {
+  const user = await getSessionUser();
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-white">
+      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <div className="flex items-center gap-2 font-semibold">
+          <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Droplets className="size-4.5" /></span>
+          JalRakshak AI
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="flex gap-2">
+          {user ? (
+            <Link href={homeFor(user.role)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Open dashboard</Link>
+          ) : (
+            <>
+              <Link href="/login" className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Log in</Link>
+              <Link href="/register" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Register</Link>
+            </>
+          )}
         </div>
-      </main>
+      </header>
+
+      <section className="mx-auto max-w-6xl px-6 pb-16 pt-12 sm:pt-20">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+          <ShieldCheck className="size-3.5" /> Hackathon prototype · Butibori Nagar Parishad, Maharashtra
+        </span>
+        <h1 className="mt-5 max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+          Smart water distribution, monitoring and complaint management.
+        </h1>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          JalRakshak AI helps a municipal team see tank levels, spot suspected abnormal flows, anticipate shortages and close the loop on citizen complaints — from a phone photo to a resolved work order.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/login" className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">Try the demo</Link>
+          <Link href="/register" className="rounded-lg border px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Register as citizen</Link>
+        </div>
+
+        <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="rounded-xl border bg-white p-5 shadow-xs">
+              <f.icon className="size-5 text-blue-600" />
+              <h3 className="mt-3 text-sm font-semibold">{f.title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{f.body}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-12 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>Disclaimer:</strong> This is a demonstration. Sensor readings, zones, infrastructure locations and records are synthetic and illustrative. They are not official Butibori Nagar Parishad data.
+        </p>
+      </section>
     </div>
   );
 }
