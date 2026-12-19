@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Dashboard data is live/session-scoped, so we render dynamically instead of using Cache Components.
+  serverExternalPackages: ["firebase-admin"],
+  images: { remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com" }] },
   turbopack: {
     rules: {
       "*.css": {
