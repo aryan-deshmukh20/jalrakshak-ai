@@ -1,20 +1,24 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { getSessionCookie } from "better-auth/cookies";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 /**
- * Optimistic gate only: redirects visitors without a session cookie.
- * Real role enforcement happens server-side in layouts and API routes.
+ * Clerk runs on every page and API route so `auth()` works server-side.
+ * Dashboard pages require a signed-in user (signed-out visitors go to /login).
+ * Role checks happen server-side in layouts and API routes, from the stored user record.
  */
-export function proxy(request: NextRequest) {
-  const cookie = getSessionCookie(request);
-  if (!cookie) {
-    const url = new URL("/login", request.url);
-    url.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(url);
-  }
-  return NextResponse.next();
-}
+const isProtected = createRouteMatcher(["/admin(.*)", "/officer(.*)", "/citizen(.*)", "/onboarding(.*)", "/go"]);
+
+export default clerkMiddleware(
+  async (auth, req) => {
+    if (isProtected(req)) await auth.protect();
+  },
+  { signInUrl: "/login", signUpUrl: "/register" },
+);
 
 export const config = {
-  matcher: ["/admin/:path*", "/officer/:path*", "/citizen/:path*"],
+  matcher: [
+    // Skip Next.js internals and static files
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Always run for API routes
+    "/(api|trpc)(.*)",
+  ],
 };

@@ -20,8 +20,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/users/[id]">) 
     const user = await store().get(COLLECTIONS.users, id);
     if (!user) throw new HttpError(404, "User not found");
 
-    await store().update(COLLECTIONS.users, id, { role: parsed.data.role });
     if (parsed.data.role === "officer") {
+      const zoneIds = new Set((await store().list(COLLECTIONS.zones)).map((z) => z.id));
+      if (parsed.data.officerZoneIds.some((z) => !zoneIds.has(z))) throw new HttpError(400, "Unknown zone in officer zones");
       const officer: Officer = {
         id,
         name: user.name,
@@ -30,14 +31,13 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/users/[id]">) 
         zoneIds: parsed.data.officerZoneIds,
         designation: parsed.data.designation ?? "Field Officer – Water Supply",
       };
+      await store().update(COLLECTIONS.users, id, { role: parsed.data.role });
       await store().set(COLLECTIONS.officers, officer as Officer & Record<string, unknown>);
     } else {
+      await store().update(COLLECTIONS.users, id, { role: parsed.data.role });
       await store().remove(COLLECTIONS.officers, id);
     }
-    // Sign the user out everywhere so the new role takes effect immediately.
-    for (const sess of await store().where(COLLECTIONS.sessions, "userId", id)) {
-      if (id !== admin.id) await store().remove(COLLECTIONS.sessions, sess.id);
-    }
+    // Authorization reads the role from this record on every request, so the change applies at once.
     return { ok: true };
   });
 }

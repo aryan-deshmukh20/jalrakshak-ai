@@ -23,7 +23,7 @@ const tooltipStyle = {
   labelStyle: { fontWeight: 600, color: "#0f172a" },
 };
 
-export function ConsumptionTrend({ data, height = 260 }: { data: { label: string; supplied: number; demand: number; consumed: number }[]; height?: number }) {
+export function ConsumptionTrend({ data, height = 260 }: { data: { label: string; supplied: number | null; demand: number; consumed: number | null }[]; height?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
@@ -38,9 +38,9 @@ export function ConsumptionTrend({ data, height = 260 }: { data: { label: string
         <YAxis {...axisProps} width={52} />
         <Tooltip {...tooltipStyle} formatter={(v) => `${v} KL/h`} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Area isAnimationActive={false} type="monotone" dataKey="supplied" name="Inflow (supplied)" stroke={C.blue} fill="url(#gSup)" strokeWidth={2} />
-        <Line isAnimationActive={false} type="monotone" dataKey="consumed" name="Metered consumption" stroke={C.cyan} strokeWidth={2} dot={false} />
-        <Line isAnimationActive={false} type="monotone" dataKey="demand" name="Expected demand" stroke={C.slate} strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+        <Area isAnimationActive={false} type="monotone" dataKey="supplied" name="Inflow (supplied)" stroke={C.blue} fill="url(#gSup)" strokeWidth={2} dot={{ r: 2 }} />
+        <Line isAnimationActive={false} type="monotone" dataKey="consumed" name="Metered consumption" stroke={C.cyan} strokeWidth={2} dot={{ r: 2 }} />
+        <Line isAnimationActive={false} type="monotone" dataKey="demand" name="Average demand" stroke={C.slate} strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -62,7 +62,7 @@ export function ZoneDemandBars({ data, height = 260 }: { data: { name: string; d
   );
 }
 
-export function TankLevelLines({ data, tanks, warn, crit, height = 260 }: { data: Record<string, number | string>[]; tanks: { id: string; name: string }[]; warn: number; crit: number; height?: number }) {
+export function TankLevelLines({ data, tanks, warn, crit, height = 260 }: { data: Record<string, number | string | null>[]; tanks: { id: string; name: string }[]; warn: number; crit: number; height?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
@@ -74,14 +74,14 @@ export function TankLevelLines({ data, tanks, warn, crit, height = 260 }: { data
         <ReferenceLine y={warn} stroke={C.amber} strokeDasharray="3 3" />
         <ReferenceLine y={crit} stroke={C.red} strokeDasharray="3 3" />
         {tanks.map((t, i) => (
-          <Line isAnimationActive={false} key={t.id} type="monotone" dataKey={t.id} name={t.name.split(" ")[0]} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} key={t.id} type="monotone" dataKey={t.id} name={t.name.split(" ")[0]} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={{ r: 2 }} />
         ))}
       </LineChart>
     </ResponsiveContainer>
   );
 }
 
-export function DistributionComparison({ data, height = 260 }: { data: { name: string; inflow: number; consumed: number }[]; height?: number }) {
+export function DistributionComparison({ data, height = 260 }: { data: { name: string; inflow: number | null; consumed: number | null }[]; height?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }} barGap={2}>
@@ -123,7 +123,7 @@ export function ComplaintDonut({ data, height = 240 }: { data: { name: string; v
   );
 }
 
-export function DailyTrend({ data, height = 240 }: { data: { day: string; supplied: number; demand: number; consumed: number }[]; height?: number }) {
+export function DailyTrend({ data, height = 240 }: { data: { day: string; supplied: number | null; demand: number; consumed: number | null }[]; height?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 5, right: 8, left: -6, bottom: 0 }}>

@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Bell, BrainCircuit, CloudSun, ClipboardList, FileBarChart, Gauge, Home, LayoutDashboard,
-  ListTodo, LogOut, Map, Menu, MessageSquareWarning, Settings, CalendarClock, Layers, X, Camera,
+  ListTodo, LogOut, UserCog, Map, Menu, MessageSquareWarning, Settings, CalendarClock, Layers, X, Camera,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { signOut } from "@/lib/auth/client";
+import { useClerk } from "@clerk/nextjs";
 import { LanguageSwitcher, useT, type TKey } from "@/components/i18n";
 import { Logo } from "./common";
 import type { SessionUser } from "@/types";
@@ -24,16 +24,13 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/schedules", key: "scheduling", icon: CalendarClock },
   { href: "/admin/weather", key: "weather", icon: CloudSun },
   { href: "/admin/reports", key: "reports", icon: FileBarChart },
+  { href: "/admin/users", key: "users", icon: UserCog },
   { href: "/admin/settings", key: "settings", icon: Settings },
 ];
 
 function useLogout() {
-  const router = useRouter();
-  return async () => {
-    await signOut();
-    router.push("/login");
-    router.refresh();
-  };
+  const { signOut } = useClerk();
+  return () => signOut({ redirectUrl: "/" });
 }
 
 function isActive(path: string, href: string, root: string) {

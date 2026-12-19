@@ -1,7 +1,7 @@
 import "server-only";
 import { COLLECTIONS, store } from "@/lib/db/store";
 import type { WeatherData } from "@/types";
-import { BUTIBORI_CENTER } from "./demo-data";
+import { BUTIBORI_CENTER } from "./constants";
 
 const CACHE_MS = 10 * 60 * 1000;
 const g = globalThis as unknown as { __jrWeather?: { at: number; data: WeatherData } };
@@ -30,7 +30,8 @@ export async function getWeather(avgTankPct?: number | null): Promise<WeatherRes
     const { lat, lng } = BUTIBORI_CENTER;
     const [cur, fc] = await Promise.all([
       fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&units=metric&appid=${key}`, { cache: "no-store" }).then((r) => {
-        if (!r.ok) throw new Error(`OpenWeather ${r.status}`);
+        if (r.status === 401) throw new Error("OpenWeather rejected the API key (401). New keys can take up to 2 hours to activate; otherwise check the key");
+        if (!r.ok) throw new Error(`OpenWeather error ${r.status}`);
         return r.json();
       }),
       fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lng}&units=metric&appid=${key}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),

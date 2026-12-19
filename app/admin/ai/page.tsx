@@ -61,7 +61,7 @@ export default function AIPage() {
     <>
       <PageHeader
         title="AI Water Intelligence"
-        subtitle="Advisory analysis from live (simulated) monitoring, zone and weather data"
+        subtitle="Advisory analysis from recorded readings, zone configuration and weather"
         actions={
           <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", data.configured ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-600")}>
             <Cpu className="size-3.5" />

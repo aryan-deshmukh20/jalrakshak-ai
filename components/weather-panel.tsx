@@ -3,13 +3,13 @@ import { CloudRain, Droplets, Thermometer, Wind } from "lucide-react";
 import { Panel, RiskBadge, StatCard } from "@/components/dashboard/common";
 import type { WeatherData } from "@/types";
 
-export function WeatherSummary({ w }: { w: WeatherData & { fallbackReason?: string } }) {
+export type WeatherResponse = ({ available: true } & WeatherData) | { available: false; reason: string };
+
+export function WeatherSummary({ w }: { w: WeatherData }) {
   return (
     <>
-      <div className={w.source === "simulated" ? "mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" : "mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"}>
-        {w.source === "simulated"
-          ? <>Simulated weather (demo fallback){w.fallbackReason ? ` – ${w.fallbackReason}` : ""}. Configure OPENWEATHER_API_KEY for live data.</>
-          : <>Live data from OpenWeather · {w.location} · fetched {new Date(w.fetchedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST</>}
+      <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+        Live data from OpenWeather · {w.location} · fetched {new Date(w.fetchedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Temperature" value={w.temperatureC} unit="°C" icon={Thermometer} tone="amber" hint={`Feels like ${w.feelsLikeC}°C`} />

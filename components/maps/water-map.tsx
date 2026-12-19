@@ -1,7 +1,7 @@
 "use client";
 import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip } from "react-leaflet";
 import type { Complaint, LeakAlert, LiveTank, Zone } from "@/types";
-import { BUTIBORI_CENTER, CATEGORY_LABELS, SOURCE_PLANT } from "@/lib/services/constants";
+import { BUTIBORI_CENTER, CATEGORY_LABELS } from "@/lib/services/constants";
 import { STATUS_HEX } from "@/components/dashboard/common";
 
 export type MapLayers = { zones: boolean; tanks: boolean; pipelines: boolean; leaks: boolean; complaints: boolean };
@@ -34,18 +34,14 @@ export default function WaterMap({
 
       {layers.pipelines && (
         <>
-          <CircleMarker center={[SOURCE_PLANT.lat, SOURCE_PLANT.lng]} radius={9} pathOptions={{ color: "#1e3a8a", fillColor: "#1d4ed8", fillOpacity: 1 }}>
-            <Popup><div className="text-xs font-semibold">{SOURCE_PLANT.name}</div></Popup>
-          </CircleMarker>
-          {tanks.map((t) => (
-            <Polyline key={`p-${t.id}`} positions={[[SOURCE_PLANT.lat, SOURCE_PLANT.lng], [(SOURCE_PLANT.lat + t.lat) / 2 + 0.002, (SOURCE_PLANT.lng + t.lng) / 2], [t.lat, t.lng]]} pathOptions={{ color: "#2563eb", weight: 3, opacity: 0.6, dashArray: "6 6" }}>
-              <Tooltip>Rising main → {t.name} (illustrative route)</Tooltip>
-            </Polyline>
-          ))}
-          {zones.map((z) => {
-            const t = tanks.find((tk) => tk.zoneId === z.id);
-            if (!t) return null;
-            return <Polyline key={`d-${z.id}`} positions={[[t.lat, t.lng], [z.lat, z.lng]]} pathOptions={{ color: "#06b6d4", weight: 2, opacity: 0.7 }} />;
+          {tanks.map((t) => {
+            const z = zones.find((x) => x.id === t.zoneId);
+            if (!z) return null;
+            return (
+              <Polyline key={`d-${t.id}`} positions={[[t.lat, t.lng], [z.lat, z.lng]]} pathOptions={{ color: "#2563eb", weight: 3, opacity: 0.7, dashArray: "6 6" }}>
+                <Tooltip>{t.name} → {z.name} (schematic link)</Tooltip>
+              </Polyline>
+            );
           })}
         </>
       )}
@@ -56,9 +52,8 @@ export default function WaterMap({
             <div className="text-xs">
               <div className="text-sm font-semibold">{t.name}</div>
               <div>{t.zoneName}</div>
-              <div>Level: <b>{t.levelPct}%</b> ({t.currentKL} / {t.capacityKL} KL)</div>
-              <div className="capitalize">Status: {t.status}</div>
-              <div className="mt-1 text-[10px] text-slate-500">Simulated sensor</div>
+              <div>Level: <b>{t.levelPct == null ? "no reading" : `${t.levelPct}%`}</b> ({t.currentKL ?? "—"} / {t.capacityKL} KL)</div>
+              <div className="capitalize">Status: {t.status === "unknown" ? "no data" : t.status}</div>
             </div>
           </Popup>
         </CircleMarker>

@@ -86,7 +86,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/complaints/[id
           const photo = body.photo;
           if (photo instanceof File && photo.size > 0) patch.resolutionPhotoUrl = await saveImage(photo, "resolutions");
           if (action === "resolve") {
-            if (!patch.resolutionPhotoUrl && !c.resolutionPhotoUrl && !c.isSample) throw new HttpError(400, "Upload a resolution photo first");
+            if (!patch.resolutionPhotoUrl && !c.resolutionPhotoUrl) throw new HttpError(400, "Upload a resolution photo first");
             transition(["In Progress"], "Resolved");
             patch.resolutionNote = note ?? "Resolved";
           } else if (!patch.resolutionPhotoUrl) throw new HttpError(400, "Choose a photo");

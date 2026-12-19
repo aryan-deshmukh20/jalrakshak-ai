@@ -1,8 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { Activity, Droplets, Loader2 } from "lucide-react";
+import { Droplets, Loader2 } from "lucide-react";
 import type { ComplaintStatus, Priority, Status } from "@/types";
-import { useT } from "@/components/i18n";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
@@ -16,15 +15,6 @@ export function Logo({ compact = false }: { compact?: boolean }) {
           <div className="text-[10px] text-muted-foreground">Butibori Nagar Parishad · Prototype</div>
         </div>
       )}
-    </div>
-  );
-}
-
-export function DemoBanner({ className }: { className?: string }) {
-  const { t } = useT();
-  return (
-    <div className={cn("inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-amber-800", className)}>
-      <Activity className="size-3.5 animate-pulse" /> {t("demo")}
     </div>
   );
 }
@@ -87,14 +77,15 @@ export const STATUS_STYLES: Record<Status, string> = {
   normal: "bg-emerald-50 text-emerald-700 border-emerald-200",
   warning: "bg-amber-50 text-amber-700 border-amber-200",
   critical: "bg-red-50 text-red-700 border-red-200",
+  unknown: "bg-slate-50 text-slate-500 border-slate-200",
 };
-export const STATUS_DOT: Record<Status, string> = { normal: "bg-emerald-500", warning: "bg-amber-500", critical: "bg-red-500" };
-export const STATUS_HEX: Record<Status, string> = { normal: "#10b981", warning: "#f59e0b", critical: "#ef4444" };
+export const STATUS_DOT: Record<Status, string> = { normal: "bg-emerald-500", warning: "bg-amber-500", critical: "bg-red-500", unknown: "bg-slate-400" };
+export const STATUS_HEX: Record<Status, string> = { normal: "#10b981", warning: "#f59e0b", critical: "#ef4444", unknown: "#94a3b8" };
 
 export function TankStatusBadge({ status }: { status: Status }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize", STATUS_STYLES[status])}>
-      <span className={cn("size-1.5 rounded-full", STATUS_DOT[status])} /> {status}
+      <span className={cn("size-1.5 rounded-full", STATUS_DOT[status])} /> {status === "unknown" ? "no data" : status}
     </span>
   );
 }
@@ -141,6 +132,14 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
 
 export function ErrorNote({ message }: { message: string }) {
   return <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{message}</div>;
+}
+
+export function NoReadings({ what = "readings" }: { what?: string }) {
+  return (
+    <div className="grid h-full min-h-40 place-items-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <div>No {what} recorded yet.<br /><a href="/admin/monitoring#record" className="text-blue-700 hover:underline">Record a reading</a> or connect a sensor.</div>
+    </div>
+  );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

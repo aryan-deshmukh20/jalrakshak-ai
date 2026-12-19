@@ -1,32 +1,72 @@
 import "server-only";
-import { headers } from "next/headers";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
-import { auth } from "./auth";
 import { store, COLLECTIONS } from "@/lib/db/store";
 import { ensureSeeded } from "@/lib/services/seed";
 import type { Role, SessionUser } from "@/types";
 
+type UserRecord = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  zoneId: string | null;
+  phone: string | null;
+  authProvider: "clerk";
+  createdAt: string;
+};
+
+/** Emails listed in ADMIN_EMAILS (comma separated, server env) are made admins on sign-in. */
+function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 /**
- * Role is always read from the stored user record on the server —
- * never from anything the client sends.
+ * Clerk proves who the user is; JalRakshak's own user record decides their role.
+ * The role is never read from Clerk metadata the browser can see or from anything
+ * the client sends. A first sign-in creates the record as a citizen, unless the
+ * verified email is listed in ADMIN_EMAILS.
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   await ensureSeeded();
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return null;
-  const record = await store().get<Record<string, unknown> & { id: string }>(
-    COLLECTIONS.users,
-    session.user.id,
-  );
-  const role = (record?.role as Role) ?? "citizen";
+  const { userId } = await auth();
+  if (!userId) return null;
+
+  let record = await store().get<UserRecord>(COLLECTIONS.users, userId);
+  if (!record) {
+    const cu = await currentUser();
+    if (!cu) return null;
+    const primary = cu.emailAddresses.find((e) => e.id === cu.primaryEmailAddressId);
+    const email = primary?.emailAddress ?? "";
+    const verified = primary?.verification?.status === "verified";
+    record = {
+      id: userId,
+      name: [cu.firstName, cu.lastName].filter(Boolean).join(" ") || cu.username || email.split("@")[0] || "User",
+      email,
+      role: verified && adminEmails().includes(email.toLowerCase()) ? "admin" : "citizen",
+      zoneId: null,
+      phone: cu.phoneNumbers.find((p) => p.id === cu.primaryPhoneNumberId)?.phoneNumber ?? null,
+      authProvider: "clerk",
+      createdAt: new Date().toISOString(),
+    };
+    await store().set(COLLECTIONS.users, record);
+  } else if (record.role !== "admin" && adminEmails().includes(record.email.toLowerCase())) {
+    // An email added to ADMIN_EMAILS later is promoted on its next request.
+    await store().update(COLLECTIONS.users, userId, { role: "admin" });
+    record = { ...record, role: "admin" };
+  }
+
   return {
-    id: session.user.id,
-    name: session.user.name,
-    email: session.user.email,
-    role,
-    zoneId: (record?.zoneId as string) ?? null,
-    phone: (record?.phone as string) ?? null,
+    id: record.id,
+    name: record.name,
+    email: record.email,
+    role: record.role ?? "citizen",
+    zoneId: record.zoneId ?? null,
+    phone: record.phone ?? null,
   };
 }
 

@@ -1,13 +1,13 @@
 import "server-only";
 import { COLLECTIONS, store } from "@/lib/db/store";
-import { DEMO_ADMIN, defaultSettings } from "./constants";
+import { defaultSettings } from "./constants";
 
 /**
- * Bootstraps a fresh installation with ONLY the admin account and default settings.
- * No zones, tanks, readings, complaints or schedules are created – the municipality
- * enters its own. Also removes the sample data that earlier versions seeded.
+ * Bootstraps a fresh installation with default settings only. Users sign in with
+ * Clerk; the first admin is whoever signs in with an email listed in ADMIN_EMAILS.
+ * Also removes data left by earlier versions (v1 sample data, Better Auth accounts).
  */
-const SEED_VERSION = "v2-no-demo-data";
+const SEED_VERSION = "v3-clerk";
 const g = globalThis as unknown as { __jrSeed?: Promise<void> };
 
 export function ensureSeeded(): Promise<void> {
@@ -24,21 +24,27 @@ async function seed() {
   const s = store();
   const meta = await s.get(COLLECTIONS.meta, "seed");
   if (meta?.version === SEED_VERSION) return;
-  if (meta) await removeLegacyDemoData();
+  if (meta && meta.version !== "v2-no-demo-data") await removeLegacyDemoData();
+  if (meta) await removeBetterAuthData();
 
   if (!(await s.get(COLLECTIONS.settings, "app"))) await s.set(COLLECTIONS.settings, defaultSettings());
-
-  const existing = (await s.where(COLLECTIONS.users, "email", DEMO_ADMIN.email))[0];
-  let adminId = existing?.id as string | undefined;
-  if (!adminId) {
-    const { auth } = await import("@/lib/auth/auth");
-    const res = await auth.api.signUpEmail({ body: { email: DEMO_ADMIN.email, password: DEMO_ADMIN.password, name: DEMO_ADMIN.name } });
-    adminId = res.user.id;
-    for (const sess of await s.where(COLLECTIONS.sessions, "userId", adminId)) await s.remove(COLLECTIONS.sessions, sess.id);
-  }
-  await s.update(COLLECTIONS.users, adminId, { role: "admin", name: DEMO_ADMIN.name });
-
   await s.set(COLLECTIONS.meta, { id: "seed", version: SEED_VERSION, seededAt: new Date().toISOString() });
+}
+
+/**
+ * Better Auth kept its own users, sessions and accounts. Those accounts cannot sign in
+ * through Clerk, so they (and any officer profiles tied to them) are removed.
+ */
+async function removeBetterAuthData() {
+  const s = store();
+  for (const col of [COLLECTIONS.sessions, COLLECTIONS.accounts, COLLECTIONS.verifications]) {
+    for (const d of await s.list(col)) await s.remove(col, d.id);
+  }
+  for (const u of await s.list(COLLECTIONS.users)) {
+    if (u.authProvider === "clerk") continue;
+    await s.remove(COLLECTIONS.users, u.id);
+    await s.remove(COLLECTIONS.officers, u.id);
+  }
 }
 
 /** Deletes everything the v1 demo seed created (and records derived from it). */

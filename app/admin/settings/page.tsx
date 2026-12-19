@@ -38,6 +38,7 @@ export default function SettingsPage() {
             {field("leakDeviationThresholdPct", "Abnormal-flow threshold (%)", "Raise a suspected-leak alert when inflow exceeds metered consumption by more than this.")}
             {field("tankWarningPct", "Tank warning level (%)", "Tanks at or below this level show yellow.")}
             {field("tankCriticalPct", "Tank critical level (%)", "Tanks at or below this level show red.")}
+            {field("staleAfterMin", "Stale reading after (minutes)", "Readings older than this are flagged stale and ignored by the abnormal-flow rule.")}
             {field("perCapitaLpcd", "Per-capita benchmark (lpcd)", "Used by demand analysis (CPHEEO norm for towns with piped sewerage: 135 lpcd).")}
             <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
           </form>

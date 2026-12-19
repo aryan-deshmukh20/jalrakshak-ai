@@ -12,10 +12,11 @@ export async function GET() {
     return {
       settings: await repo.settings(),
       integrations: {
-        database: isFirebaseConfigured() ? "Firebase Firestore" : "Local JSON demo store (Firebase not configured)",
-        storage: isStorageConfigured() ? "Firebase Storage" : "Inline demo storage (Firebase Storage not configured)",
+        database: isFirebaseConfigured() ? "Firebase Firestore" : "Local JSON file store (Firebase not configured)",
+        storage: isStorageConfigured() ? "Firebase Storage" : "Inline in database records (Firebase Storage not configured)",
         ai: `${p.name} (${p.model}) – ${p.isConfigured() ? "configured" : "no API key: rule-based fallback active"}`,
-        weather: process.env.OPENWEATHER_API_KEY ? "OpenWeather" : "Simulated weather (no OPENWEATHER_API_KEY)",
+        weather: process.env.OPENWEATHER_API_KEY ? "OpenWeather" : "Not configured (set OPENWEATHER_API_KEY)",
+        sensors: process.env.SENSOR_INGEST_KEY ? "Device ingestion enabled (POST /api/sensor-readings with x-sensor-key)" : "Manual entry only (set SENSOR_INGEST_KEY to let devices post readings)",
       },
     };
   });

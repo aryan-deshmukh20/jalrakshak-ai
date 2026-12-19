@@ -3,10 +3,10 @@ import { BrainCircuit, Camera, Droplets, Gauge, Map, ShieldCheck } from "lucide-
 import { getSessionUser, homeFor } from "@/lib/auth/session";
 
 const FEATURES = [
-  { icon: Gauge, title: "Live tank & flow monitoring", body: "Overhead tank levels, zone inflow and consumption with colour-coded status (simulated sensors)." },
+  { icon: Gauge, title: "Tank & flow monitoring", body: "Overhead tank levels, zone inflow and consumption with colour-coded status, from sensors or field readings." },
   { icon: BrainCircuit, title: "AI water intelligence", body: "Shortage, depletion and abnormal-flow analysis with Gemini, plus a rule-based fallback. Admin approves every change." },
   { icon: Camera, title: "Photo complaints from phones", body: "Citizens snap a photo, attach GPS and track their complaint from submission to resolution." },
-  { icon: Map, title: "GIS view", body: "Zones, tanks, pipelines, suspected leaks and complaints on an OpenStreetMap base (illustrative)." },
+  { icon: Map, title: "GIS view", body: "Zones, tanks, suspected leaks and complaints on an OpenStreetMap base." },
 ];
 
 export default async function Landing() {
@@ -41,7 +41,7 @@ export default async function Landing() {
           JalRakshak AI helps a municipal team see tank levels, spot suspected abnormal flows, anticipate shortages and close the loop on citizen complaints — from a phone photo to a resolved work order.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/login" className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">Try the demo</Link>
+          <Link href="/login" className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">Log in</Link>
           <Link href="/register" className="rounded-lg border px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Register as citizen</Link>
         </div>
 
@@ -55,8 +55,8 @@ export default async function Landing() {
           ))}
         </div>
 
-        <p className="mt-12 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>Disclaimer:</strong> This is a demonstration. Sensor readings, zones, infrastructure locations and records are synthetic and illustrative. They are not official Butibori Nagar Parishad data.
+        <p className="mt-12 rounded-lg border bg-slate-50 p-4 text-sm text-slate-600">
+          Prototype. All dashboards show only data entered by the municipality or posted by connected sensors.
         </p>
       </section>
     </div>

@@ -139,7 +139,7 @@ function ComplaintDetail({ c, officers, onUpdated }: { c: Complaint; officers: (
     <>
       <DialogHeader>
         <DialogTitle className="flex flex-wrap items-center gap-2">{c.id} <ComplaintStatusBadge status={c.status} /> <PriorityBadge priority={c.priority} /></DialogTitle>
-        <DialogDescription>{CATEGORY_LABELS[c.category]} · {c.zoneName} · by {c.citizenName}{c.isSample ? " · sample record" : ""}</DialogDescription>
+        <DialogDescription>{CATEGORY_LABELS[c.category]} · {c.zoneName} · by {c.citizenName}</DialogDescription>
       </DialogHeader>
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-3">

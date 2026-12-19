@@ -59,7 +59,7 @@ export default function ZonesPage() {
     <>
       <PageHeader
         title="Zone Management"
-        subtitle="Create and configure water distribution zones (sample zones are editable demo data)"
+        subtitle="Create and configure water distribution zones"
         actions={<Button onClick={() => setEditing({ id: null, form: blank() })}><Plus /> New zone</Button>}
       />
       {data.zones.length === 0 && <Empty>No zones yet. Create the first zone.</Empty>}
@@ -105,7 +105,7 @@ export default function ZonesPage() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editing?.id ? "Edit zone" : "Create zone"}</DialogTitle>
-            <DialogDescription>Coordinates are approximate and used only for the illustrative map.</DialogDescription>
+            <DialogDescription>Coordinates are used to place the zone on the map.</DialogDescription>
           </DialogHeader>
           {f && (
             <form className="grid grid-cols-2 gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -158,7 +158,7 @@ function AddTankDialog({ zone, onClose, onSaved }: { zone: Zone | null; onClose:
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add overhead tank</DialogTitle>
-          <DialogDescription>{zone?.name} · a simulated sensor will start reporting immediately.</DialogDescription>
+          <DialogDescription>{zone?.name} · record its level on the Monitoring page or connect a sensor.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -167,7 +167,7 @@ function AddTankDialog({ zone, onClose, onSaved }: { zone: Zone | null; onClose:
             if (!zone) return;
             setBusy(true);
             try {
-              await api("/api/tanks", { method: "POST", json: { name, zoneId: zone.id, capacityKL: cap, baseLevelPct: 60, lat: zone.lat + 0.001, lng: zone.lng - 0.001 } });
+              await api("/api/tanks", { method: "POST", json: { name, zoneId: zone.id, capacityKL: cap, lat: zone.lat + 0.001, lng: zone.lng - 0.001 } });
               toast.success("Tank added");
               setName("");
               onSaved();

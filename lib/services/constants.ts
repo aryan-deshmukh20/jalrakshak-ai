@@ -15,13 +15,6 @@ export function defaultSettings(): AppSettings {
   };
 }
 
-/** The only built-in account. Change its password after first login in production. */
-export const DEMO_ADMIN = {
-  email: "admin@jalrakshak.demo",
-  password: "Admin@123",
-  name: "Municipal Admin",
-} as const;
-
 export const CATEGORY_LABELS: Record<string, string> = {
   pipeline_leakage: "Pipeline leakage",
   no_supply: "No water supply",

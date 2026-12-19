@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { fmt, useApi } from "@/lib/utils/api";
 import type { Snapshot } from "@/lib/services/repo";
 import { CATEGORY_LABELS } from "@/lib/services/constants";
-import { DemoBanner, ErrorNote, Loading, PageHeader, Panel } from "@/components/dashboard/common";
+import { ErrorNote, Loading, NoReadings, PageHeader, Panel } from "@/components/dashboard/common";
 import { DailyTrend } from "@/components/charts/charts";
 import type { Complaint } from "@/types";
 
@@ -35,13 +35,10 @@ export default function ReportsPage() {
       <PageHeader
         title="Reports"
         subtitle="Daily water balance and complaint performance"
-        actions={<>
-          <DemoBanner />
-          <Button variant="outline" onClick={() => window.print()}><Printer /> Print</Button>
-        </>}
+        actions={<Button variant="outline" onClick={() => window.print()}><Printer /> Print</Button>}
       />
-      <Panel title="7-day water balance (KL)" action={<Button size="sm" variant="outline" onClick={() => downloadCsv("water-balance.csv", [["Day", "Demand KL", "Supplied KL", "Consumed KL", "Non-revenue %"], ...s.daily.map((d) => [d.day, d.demand, d.supplied, d.consumed, Math.round(((d.supplied - d.consumed) / d.supplied) * 1000) / 10])])}><Download /> CSV</Button>}>
-        <DailyTrend data={s.daily} />
+      <Panel title="7-day water balance (KL)" action={<Button size="sm" variant="outline" onClick={() => downloadCsv("water-balance.csv", [["Day", "Demand KL", "Supplied KL", "Consumed KL", "Non-revenue %"], ...s.daily.map((d) => [d.day, d.demand, d.supplied ?? "", d.consumed ?? "", d.supplied && d.consumed != null ? Math.round(((d.supplied - d.consumed) / d.supplied) * 1000) / 10 : ""])])}><Download /> CSV</Button>}>
+        {s.daily.some((d) => d.supplied != null) ? <DailyTrend data={s.daily} /> : <NoReadings what="flow readings" />}
       </Panel>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel title="Zone summary (today)" action={<Button size="sm" variant="outline" onClick={() => downloadCsv("zone-summary.csv", [["Zone", "Population", "Daily demand KL", "Supplied today KL", "Demand so far KL"], ...s.zones.map((z) => { const f = s.flows.find((x) => x.zoneId === z.id)!; return [z.name, z.population, z.dailyDemandKL, f.suppliedTodayKL, f.demandTodayKL]; })])}><Download /> CSV</Button>}>

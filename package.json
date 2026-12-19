@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "better-auth": "^1.7.31",
+    "@clerk/nextjs": "^7.15.3",
+    "@clerk/ui": "^1.48.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "firebase": "^13.5.1",

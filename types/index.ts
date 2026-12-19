@@ -130,7 +130,6 @@ export interface Complaint {
   adminNote?: string;
   resolutionNote?: string;
   history: ComplaintEvent[];
-  isSample?: boolean;
   createdAt: string;
   updatedAt: string;
 }

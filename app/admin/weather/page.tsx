@@ -3,14 +3,26 @@ import { AlertTriangle, Info } from "lucide-react";
 import { useApi } from "@/lib/utils/api";
 import type { Snapshot } from "@/lib/services/repo";
 import { ErrorNote, Loading, PageHeader, Panel } from "@/components/dashboard/common";
-import { DroughtGauge, WeatherSummary } from "@/components/weather-panel";
-import type { WeatherData } from "@/types";
+import { DroughtGauge, WeatherSummary, type WeatherResponse } from "@/components/weather-panel";
 
 export default function WeatherPage() {
-  const { data: w, error } = useApi<WeatherData & { fallbackReason?: string }>("/api/weather", 600000);
+  const { data: wr, error } = useApi<WeatherResponse>("/api/weather", 600000);
   const { data: s } = useApi<Snapshot>("/api/monitoring", 30000);
   if (error) return <ErrorNote message={error} />;
-  if (!w) return <Loading />;
+  if (!wr) return <Loading />;
+  if (!wr.available) {
+    return (
+      <>
+        <PageHeader title="Weather & Drought Monitoring" subtitle="Live weather is not connected" />
+        <Panel>
+          <p className="text-sm">Weather data is unavailable: <b>{wr.reason}</b>.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Add a free OpenWeather API key as <code>OPENWEATHER_API_KEY</code> in <code>.env.local</code> and restart the server. No simulated weather is shown.</p>
+        </Panel>
+        <ElNino />
+      </>
+    );
+  }
+  const w = wr;
 
   const alerts: { level: "warn" | "info"; text: string }[] = [];
   if (w.temperatureC >= 38) alerts.push({ level: "warn", text: `Heat alert: ${w.temperatureC}°C. Expect higher evening demand; pre-fill tanks before 17:00.` });
@@ -47,12 +59,18 @@ export default function WeatherPage() {
           ))}
         </div>
       </Panel>
-      <Panel title="El Niño – what it means for Butibori" className="mt-4">
+      <ElNino />
+    </>
+  );
+}
+
+function ElNino() {
+  return (
+    <Panel title="El Niño – what it means for Butibori" className="mt-4">
         <div className="space-y-2 text-sm leading-relaxed text-slate-700">
           <p>El Niño is a recurring warming of sea-surface temperatures in the central and eastern tropical Pacific. Historically, several El Niño years have coincided with below-normal Indian monsoon rainfall, which can reduce reservoir and groundwater recharge in Vidarbha.</p>
           <p>This dashboard <b>does not predict El Niño</b> – local temperature or rainfall readings cannot do that. Use official ENSO outlooks (IMD, NOAA) for planning, and use JalRakshak to act early: build reserve storage, tighten leak response, and run conservation campaigns when an El Niño watch is issued.</p>
         </div>
       </Panel>
-    </>
   );
 }

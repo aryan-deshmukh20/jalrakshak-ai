@@ -108,9 +108,9 @@ function TaskCard({ c, onUpdated }: { c: Complaint; onUpdated: (c: Complaint) =>
           <textarea className={cn(inputCls, "h-16 py-2")} placeholder="Resolution note (what was done)" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button variant="outline" className="h-11" disabled={!!busy || !photo} onClick={() => act("photo")}>{spin("photo") || <Upload />} {t("uploadPhoto")}</Button>
-            <Button className="h-11 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy || (!photo && !c.resolutionPhotoUrl && !c.isSample)} onClick={() => act("resolve")}>{spin("resolve") || <CheckCircle2 />} {t("markResolved")}</Button>
+            <Button className="h-11 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy || (!photo && !c.resolutionPhotoUrl)} onClick={() => act("resolve")}>{spin("resolve") || <CheckCircle2 />} {t("markResolved")}</Button>
           </div>
-          {!photo && !c.resolutionPhotoUrl && !c.isSample && <p className="text-[11px] text-muted-foreground">A resolution photo is required before marking the task resolved.</p>}
+          {!photo && !c.resolutionPhotoUrl && <p className="text-[11px] text-muted-foreground">A resolution photo is required before marking the task resolved.</p>}
         </div>
       )}
 

@@ -8,6 +8,7 @@ export async function POST(req: Request) {
     await requireApiRole(["admin"]);
     const parsed = tankInput.safeParse(await req.json());
     if (!parsed.success) throw new HttpError(400, parsed.error.issues[0]?.message ?? "Invalid tank");
+    if (!(await repo.zone(parsed.data.zoneId))) throw new HttpError(400, "Choose an existing zone for the tank");
     const tank = { ...parsed.data, id: `tank-${Date.now().toString(36)}`, createdAt: new Date().toISOString() };
     await store().set(COLLECTIONS.tanks, tank);
     const zone = await repo.zone(tank.zoneId);
